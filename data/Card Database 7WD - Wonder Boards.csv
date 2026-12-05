@@ -1,0 +1,46 @@
+"Wonder Boards (7 official boards, both sides)",,,,,
+"RFC 7WD-1 companion data — referenced from Section 7.6 (Wonder board assignment) and Section 7.11 (Wonder scoring category). Source: board definitions used by the joffrey-bion/seven-wonders open-source implementation, cross-checked against the published rules.",,,,,
+,,,,,
+Board,Side,Starting Resource,Stage,Cost to Build,Effect
+Alexandria,A,Glass,1,2 Stone,"3 Victory Points (fixed, scored in Section 7.11's Wonder category)"
+Alexandria,A,Glass,2,2 Ore,"Produces 1 of: Wood, Stone, Ore, Clay (choose freely each time it's used); (cannot be sold to neighbors)"
+Alexandria,A,Glass,3,2 Glass,"7 Victory Points (fixed, scored in Section 7.11's Wonder category)"
+Alexandria,B,Glass,1,2 Clay,"Produces 1 of: Wood, Stone, Ore, Clay (choose freely each time it's used); (cannot be sold to neighbors)"
+Alexandria,B,Glass,2,2 Wood,"Produces 1 of: Glass, Papyrus, Textile (choose freely each time it's used); (cannot be sold to neighbors)"
+Alexandria,B,Glass,3,3 Stone,"7 Victory Points (fixed, scored in Section 7.11's Wonder category)"
+Babylon,A,Clay,1,2 Clay,"3 Victory Points (fixed, scored in Section 7.11's Wonder category)"
+Babylon,A,Clay,2,3 Wood,Science symbol: player's choice (any one symbol)
+Babylon,A,Clay,3,4 Clay,"7 Victory Points (fixed, scored in Section 7.11's Wonder category)"
+Babylon,B,Clay,1,"1 Clay, 1 Textile","3 Victory Points (fixed, scored in Section 7.11's Wonder category)"
+Babylon,B,Clay,2,"2 Wood, 1 Glass","At the end of this Age, instead of discarding your final unplayed card (Section 7.8, Turn 6), you may build it for free."
+Babylon,B,Clay,3,"3 Clay, 1 Papyrus",Science symbol: player's choice (any one symbol)
+Ephesos,A,Papyrus,1,2 Stone,"3 Victory Points (fixed, scored in Section 7.11's Wonder category)"
+Ephesos,A,Papyrus,2,2 Wood,Gain 9 coins immediately
+Ephesos,A,Papyrus,3,2 Papyrus,"7 Victory Points (fixed, scored in Section 7.11's Wonder category)"
+Ephesos,B,Papyrus,1,2 Stone,"2 Victory Points (fixed, scored in Section 7.11's Wonder category); Gain 4 coins immediately"
+Ephesos,B,Papyrus,2,2 Wood,"3 Victory Points (fixed, scored in Section 7.11's Wonder category); Gain 4 coins immediately"
+Ephesos,B,Papyrus,3,"1 Glass, 1 Papyrus, 1 Textile","5 Victory Points (fixed, scored in Section 7.11's Wonder category); Gain 4 coins immediately"
+Gizah,A,Stone,1,2 Stone,"3 Victory Points (fixed, scored in Section 7.11's Wonder category)"
+Gizah,A,Stone,2,3 Wood,"5 Victory Points (fixed, scored in Section 7.11's Wonder category)"
+Gizah,A,Stone,3,4 Stone,"7 Victory Points (fixed, scored in Section 7.11's Wonder category)"
+Gizah,B,Stone,1,2 Wood,"3 Victory Points (fixed, scored in Section 7.11's Wonder category)"
+Gizah,B,Stone,2,3 Stone,"5 Victory Points (fixed, scored in Section 7.11's Wonder category)"
+Gizah,B,Stone,3,3 Clay,"5 Victory Points (fixed, scored in Section 7.11's Wonder category)"
+Gizah,B,Stone,4,"4 Stone, 1 Papyrus","7 Victory Points (fixed, scored in Section 7.11's Wonder category)"
+Halikarnassus,A,Textile,1,2 Clay,"3 Victory Points (fixed, scored in Section 7.11's Wonder category)"
+Halikarnassus,A,Textile,2,3 Ore,"Immediately take one card from the discard pile (any card discarded by any peer so far this game, from any Age) and build it for free, ignoring its printed cost and any chain relationship. Usable once, when this stage is completed."
+Halikarnassus,A,Textile,3,2 Textile,"7 Victory Points (fixed, scored in Section 7.11's Wonder category)"
+Halikarnassus,B,Textile,1,2 Ore,"2 Victory Points (fixed, scored in Section 7.11's Wonder category); Immediately take one card from the discard pile (any card discarded by any peer so far this game, from any Age) and build it for free, ignoring its printed cost and any chain relationship. Usable once, when this stage is completed."
+Halikarnassus,B,Textile,2,3 Clay,"1 Victory Point (fixed, scored in Section 7.11's Wonder category); Immediately take one card from the discard pile (any card discarded by any peer so far this game, from any Age) and build it for free, ignoring its printed cost and any chain relationship. Usable once, when this stage is completed."
+Halikarnassus,B,Textile,3,"1 Glass, 1 Papyrus, 1 Textile","Immediately take one card from the discard pile (any card discarded by any peer so far this game, from any Age) and build it for free, ignoring its printed cost and any chain relationship. Usable once, when this stage is completed."
+Olympia,A,Wood,1,2 Wood,"3 Victory Points (fixed, scored in Section 7.11's Wonder category)"
+Olympia,A,Wood,2,2 Stone,"Once per Age, build one card from your hand as a structure, ignoring its printed resource/coin cost entirely (still counts as that Age's turn action and is still announced as a BUILD with cost_paid all-zero)."
+Olympia,A,Wood,3,2 Ore,"7 Victory Points (fixed, scored in Section 7.11's Wonder category)"
+Olympia,B,Wood,1,2 Wood,"Buy Wood, Ore, Stone, Clay from left neighbor or right neighbor for 1 coin each (instead of 2) — Section 7.9"
+Olympia,B,Wood,2,2 Stone,"5 Victory Points (fixed, scored in Section 7.11's Wonder category)"
+Olympia,B,Wood,3,"2 Ore, 1 Textile","At the end of the game, choose one Guild (purple) card built by either neighbor and score it as if you had built it yourself, in addition to that neighbor's own scoring of it (Section 7.11, Guilds category)."
+Rhodos,A,Ore,1,2 Wood,"3 Victory Points (fixed, scored in Section 7.11's Wonder category)"
+Rhodos,A,Ore,2,3 Clay,2 Military Shields
+Rhodos,A,Ore,3,4 Ore,"7 Victory Points (fixed, scored in Section 7.11's Wonder category)"
+Rhodos,B,Ore,1,3 Stone,"3 Victory Points (fixed, scored in Section 7.11's Wonder category); 1 Military Shield; Gain 3 coins immediately"
+Rhodos,B,Ore,2,4 Ore,"4 Victory Points (fixed, scored in Section 7.11's Wonder category); 1 Military Shield; Gain 4 coins immediately"

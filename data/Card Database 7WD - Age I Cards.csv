@@ -1,0 +1,31 @@
+Age I Card Deck (27 unique cards),,,,,,,,,,
+"RFC 7WD-1 companion data — costs, effects, chaining, and per-player-count deck composition. Source: card definitions used by the joffrey-bion/seven-wonders open-source implementation, cross-checked against the published rules.",,,,,,,,,,
+,,,,,,,,,,
+Card Name,Color,Cost to Build,Effect,Free-Build After (Chain From),Enables Free Build Of (Chain To),Count @3p,Count @4p,Count @5p,Count @6p,Count @7p
+Clay Pit,Brown,1 coin,"Produces 1 of: Ore, Clay (choose freely each time it's used)",—,—,1,1,1,1,1
+Clay Pool,Brown,Free,Produces 1 Clay,—,—,1,1,2,2,2
+Excavation,Brown,1 coin,"Produces 1 of: Stone, Clay (choose freely each time it's used)",—,—,0,1,1,1,1
+Forest Cave,Brown,1 coin,"Produces 1 of: Wood, Ore (choose freely each time it's used)",—,—,0,0,1,1,1
+Lumber Yard,Brown,Free,Produces 1 Wood,—,—,1,2,2,2,2
+Mine,Brown,1 coin,"Produces 1 of: Stone, Ore (choose freely each time it's used)",—,—,0,0,0,1,1
+Ore Vein,Brown,Free,Produces 1 Ore,—,—,1,2,2,2,2
+Stone Pit,Brown,Free,Produces 1 Stone,—,—,1,1,2,2,2
+Timber Yard,Brown,1 coin,"Produces 1 of: Wood, Stone (choose freely each time it's used)",—,—,1,1,1,1,1
+Tree Farm,Brown,1 coin,"Produces 1 of: Wood, Clay (choose freely each time it's used)",—,—,0,0,0,1,1
+Glassworks,Grey,Free,Produces 1 Glass,—,—,1,1,1,2,2
+Loom,Grey,Free,Produces 1 Textile,—,—,1,1,1,2,2
+Press,Grey,Free,Produces 1 Papyrus,—,—,1,1,1,2,2
+East Trading Post,Yellow,Free,"Buy Wood, Ore, Stone, Clay from your right-hand neighbor for 1 coin each (instead of 2)",—,Forum,1,1,1,1,2
+Marketplace,Yellow,Free,"Buy Glass, Papyrus, Textile from either neighbor for 1 coin each (instead of 2)",—,Caravansery,1,1,1,2,2
+Tavern,Yellow,Free,Gain 5 coins immediately,—,—,0,1,2,2,3
+West Trading Post,Yellow,Free,"Buy Wood, Ore, Stone, Clay from your left-hand neighbor for 1 coin each (instead of 2)",—,Forum,1,1,1,1,2
+Altar,Blue,Free,2 Victory Points (fixed),—,Temple,1,1,2,2,2
+Baths,Blue,1 Stone,3 Victory Points (fixed),—,Aqueduct,1,1,1,1,2
+Pawnshop,Blue,Free,3 Victory Points (fixed),—,—,0,1,1,1,2
+Theater,Blue,Free,2 Victory Points (fixed),—,Statue,1,1,1,2,2
+Apothecary,Green,1 Textile,Science symbol: Compass,—,"Stables, Dispensary",1,1,2,2,2
+Scriptorium,Green,1 Papyrus,Science symbol: Tablet,—,"Courthouse, Library",1,2,2,2,2
+Workshop,Green,1 Glass,Science symbol: Gear,—,"Archery Range, Laboratory",1,1,1,1,2
+Barracks,Red,1 Ore,1 Military Shield,—,—,1,1,2,2,2
+Guard Tower,Red,1 Clay,1 Military Shield,—,—,1,2,2,2,2
+Stockade,Red,1 Wood,1 Military Shield,—,—,1,1,1,1,2

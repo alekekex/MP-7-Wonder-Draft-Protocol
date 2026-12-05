@@ -1,0 +1,22 @@
+"Age III Card Deck (18 unique cards, excludes Guilds)",,,,,,,,,,
+"RFC 7WD-1 companion data — costs, effects, chaining, and per-player-count deck composition. Source: card definitions used by the joffrey-bion/seven-wonders open-source implementation, cross-checked against the published rules.",,,,,,,,,,
+,,,,,,,,,,
+Card Name,Color,Cost to Build,Effect,Free-Build After (Chain From),Enables Free Build Of (Chain To),Count @3p,Count @4p,Count @5p,Count @6p,Count @7p
+Arena,Yellow,"1 Ore, 2 Stone",Gain 3 coins and 1 Victory Point for each built Wonder stage on your own board,Dispensary,—,1,1,2,2,3
+Chamber of Commerce,Yellow,"2 Clay, 1 Papyrus",Gain 2 coins and 2 Victory Points for each Grey card on your own board,—,—,0,1,1,2,2
+Haven,Yellow,"1 Wood, 1 Ore, 1 Textile",Gain 1 coin and 1 Victory Point for each Brown card on your own board,Forum,—,1,2,2,2,2
+Lighthouse,Yellow,"1 Stone, 1 Glass",Gain 1 coin and 1 Victory Point for each Yellow card on your own board,Caravansery,—,1,1,1,2,2
+Gardens,Blue,"1 Wood, 2 Clay",5 Victory Points (fixed),Statue,—,1,2,2,2,2
+Palace,Blue,"1 Wood, 1 Ore, 1 Stone, 1 Clay, 1 Glass, 1 Papyrus, 1 Textile",8 Victory Points (fixed),—,—,1,1,1,1,2
+Pantheon,Blue,"1 Ore, 2 Clay, 1 Glass, 1 Papyrus, 1 Textile",7 Victory Points (fixed),Temple,—,1,1,1,2,2
+Senate,Blue,"2 Wood, 1 Ore, 1 Stone",6 Victory Points (fixed),Library,—,1,1,2,2,2
+Town Hall,Blue,"1 Ore, 2 Stone, 1 Glass",6 Victory Points (fixed),—,—,1,1,2,3,3
+Academy,Green,"3 Stone, 1 Glass",Science symbol: Compass,School,—,1,1,1,1,2
+Lodge,Green,"2 Clay, 1 Papyrus, 1 Textile",Science symbol: Compass,Dispensary,—,1,1,1,2,2
+Observatory,Green,"2 Ore, 1 Glass, 1 Textile",Science symbol: Gear,Laboratory,—,1,1,1,1,2
+Study,Green,"1 Wood, 1 Papyrus, 1 Textile",Science symbol: Gear,School,—,1,1,2,2,2
+University,Green,"2 Wood, 1 Glass, 1 Papyrus",Science symbol: Tablet,Library,—,1,2,2,2,2
+Arsenal,Red,"2 Wood, 1 Ore, 1 Textile",3 Military Shields,—,—,1,2,2,2,3
+Circus,Red,"1 Ore, 3 Stone",3 Military Shields,Training Ground,—,0,1,2,3,3
+Fortifications,Red,"3 Ore, 1 Stone",3 Military Shields,Walls,—,1,1,1,1,2
+Siege Workshop,Red,"1 Wood, 3 Clay",3 Military Shields,Laboratory,—,1,1,2,2,2

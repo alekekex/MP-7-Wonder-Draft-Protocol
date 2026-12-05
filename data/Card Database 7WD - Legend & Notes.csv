@@ -1,0 +1,24 @@
+RFC 7WD-1 — Card Database: Legend & Notes,
+,
+Companion to,RFC 7WD-1: A Peer-to-Peer UDP Protocol for the Board Game 7 Wonders — referenced from Appendix A and Section 7.6.
+,
+Resource abbreviations,
+"Wood (W), Ore (O), Stone (S), Clay (C)",Raw materials — produced by Brown cards
+"Glass (G), Papyrus (P), Textile (L)",Manufactured goods — produced by Grey cards
+,
+Card colors,
+Brown,Raw material production
+Grey,Manufactured good production
+Blue,Civilian structures — fixed Victory Points
+Yellow,"Commercial structures — coins, discounts, or count-based scoring"
+Green,Scientific structures — Tablet / Compass / Gear symbols; sets of matching or distinct symbols score in Section 7.11
+Red,"Military structures — Shields, resolved at end of each Age (Section 7.10)"
+Purple,"Guild cards — Age III only, scored per Section 7.11"
+,
+Chaining,"A card listed under “Enables Free Build Of” lets its owner build the named card for free (cost_paid all-zero) once that owner has already built it — verified live by every peer when the BUILD's ACTION_ANNOUNCE arrives (Section 7.8 step 5), not merely at end-of-game scoring (Section 7.11)."
+Count @Np columns,"How many copies of that card are included in the Age deck when the session has N players (0 = not used at that player count). Per Section 7.7, deck composition for k players follows this table."
+,
+Wonder Boards sheet,"All 7 official boards, both sides (A/B), each side's starting resource, and every buildable stage's cost and effect — see Section 7.6 (board assignment) and Section 7.11 (Wonder scoring category)."
+Wonder stage actions,"ONE_FREE_PER_AGE, PLAY_DISCARDED, PLAY_LAST_CARD, and COPY_GUILD name special one-time or once-per-Age abilities granted by specific Wonder stages (Olympia, Halikarnassus, Babylon) — spelled out in full in the Effect column of the Wonder Boards sheet, since the RFC text does not itemize them."
+Trading discounts (Section 7.9),"West Trading Post, East Trading Post, and Marketplace (all Age I, yellow) plus Olympia Wonder Side B's first stage are the only effects that lower the 2-coin/unit Resource Trading price to 1 coin/unit; each depends on the buyer's own board, not the seller's, per Section 7.9's RESOURCE_OFFER computation."
+Sources,"Card and Wonder board data cross-referenced from the joffrey-bion/seven-wonders open-source digital implementation (github.com/joffrey-bion/seven-wonders), which mirrors the published 7 Wonders (Antoine Bauza / Repos Production) base-game rules. Verify against a physical card set before use in a graded assignment; this is a reference aid, not a substitute for the official rulebook."

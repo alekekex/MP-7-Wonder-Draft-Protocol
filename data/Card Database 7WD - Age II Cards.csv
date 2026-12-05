@@ -1,0 +1,27 @@
+Age II Card Deck (23 unique cards),,,,,,,,,,
+"RFC 7WD-1 companion data — costs, effects, chaining, and per-player-count deck composition. Source: card definitions used by the joffrey-bion/seven-wonders open-source implementation, cross-checked against the published rules.",,,,,,,,,,
+,,,,,,,,,,
+Card Name,Color,Cost to Build,Effect,Free-Build After (Chain From),Enables Free Build Of (Chain To),Count @3p,Count @4p,Count @5p,Count @6p,Count @7p
+Brickyard,Brown,1 coin,Produces 2 Clay,—,—,1,2,2,2,2
+Foundry,Brown,1 coin,Produces 2 Ore,—,—,1,2,2,2,2
+Quarry,Brown,1 coin,Produces 2 Stone,—,—,1,2,2,2,2
+Sawmill,Brown,1 coin,Produces 2 Wood,—,—,1,2,2,2,2
+Glassworks,Grey,Free,Produces 1 Glass,—,—,1,1,2,2,2
+Loom,Grey,Free,Produces 1 Textile,—,—,1,1,2,2,2
+Press,Grey,Free,Produces 1 Papyrus,—,—,1,1,2,2,2
+Bazar,Yellow,Free,"Gain 2 coins for each Grey card on your own board, your left neighbor's board, and your right neighbor's board",—,—,0,1,1,1,2
+Caravansery,Yellow,2 Wood,"Produces 1 of: Wood, Stone, Ore, Clay (choose freely each time it's used); (cannot be sold to neighbors via Trading Posts/Marketplace)",Marketplace,Lighthouse,1,1,2,3,3
+Forum,Yellow,2 Clay,"Produces 1 of: Glass, Papyrus, Textile (choose freely each time it's used); (cannot be sold to neighbors via Trading Posts/Marketplace)","East Trading Post, West Trading Post",Haven,1,1,1,2,3
+Vineyard,Yellow,Free,"Gain 1 coin for each Brown card on your own board, your left neighbor's board, and your right neighbor's board",—,—,1,1,1,2,2
+Aqueduct,Blue,3 Stone,5 Victory Points (fixed),Baths,—,1,1,1,1,2
+Courthouse,Blue,"2 Clay, 1 Textile",4 Victory Points (fixed),Scriptorium,—,1,1,2,2,2
+Statue,Blue,"1 Wood, 2 Ore",4 Victory Points (fixed),Theater,Gardens,1,1,1,1,2
+Temple,Blue,"1 Wood, 1 Clay, 1 Glass",3 Victory Points (fixed),Altar,Pantheon,1,1,1,2,2
+Dispensary,Green,"2 Ore, 1 Glass",Science symbol: Compass,Apothecary,"Arena, Lodge",1,2,2,2,2
+Laboratory,Green,"2 Clay, 1 Papyrus",Science symbol: Gear,Workshop,"Siege Workshop, Observatory",1,1,2,2,2
+Library,Green,"2 Stone, 1 Textile",Science symbol: Tablet,Scriptorium,"Senate, University",1,1,1,2,2
+School,Green,"1 Wood, 1 Papyrus",Science symbol: Tablet,—,"Academy, Study",1,1,1,1,2
+Archery Range,Red,"2 Wood, 1 Ore",2 Military Shields,Workshop,—,1,1,1,2,2
+Stables,Red,"1 Wood, 1 Ore, 1 Clay",2 Military Shields,Apothecary,—,1,1,2,2,2
+Training Ground,Red,"1 Wood, 2 Ore",2 Military Shields,—,Circus,0,1,1,2,3
+Walls,Red,3 Stone,2 Military Shields,—,Fortifications,1,1,1,1,2

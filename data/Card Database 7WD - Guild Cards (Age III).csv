@@ -1,0 +1,14 @@
+"Guild Cards (10 total, Age III only)",,,
+"Guild cards are not dealt via the fixed per-player-count table used for Ages I–III. Per the base game rules: shuffle all 10, then reveal (number of players + 2) of them face-up for a common pool; players draft normally from Age III with this pool mixed in. This RFC's implementation MAY instead deal exactly (players + 2) at random per Section 7.7, provided every peer derives the same subset from the shared `seed` (Section 7.6).",,,
+,,,
+Card Name,Color,Cost to Build,Effect
+Builders Guild,Purple,"2 Stone, 2 Clay, 1 Glass","Gain 1 Victory Point for each built Wonder stage on your left neighbor's board, your own board, and your right neighbor's board"
+Craftsmens Guild,Purple,"2 Ore, 2 Stone",Gain 2 Victory Points for each Grey card on your left neighbor's board and your right neighbor's board
+Magistrates Guild,Purple,"3 Wood, 1 Stone, 1 Textile",Gain 1 Victory Point for each Blue card on your left neighbor's board and your right neighbor's board
+Philosophers Guild,Purple,"3 Clay, 1 Papyrus, 1 Textile",Gain 1 Victory Point for each Green card on your left neighbor's board and your right neighbor's board
+Scientists Guild,Purple,"2 Wood, 2 Ore, 1 Papyrus",Science symbol: player's choice (any one symbol)
+Shipowners Guild,Purple,"3 Wood, 1 Glass, 1 Papyrus","Gain 1 Victory Point for each Brown, Grey, Purple card on your own board"
+Spies Guild,Purple,"3 Clay, 1 Glass",Gain 1 Victory Point for each Red card on your left neighbor's board and your right neighbor's board
+Strategists Guild,Purple,"2 Ore, 1 Stone, 1 Textile",Gain 1 Victory Point for each Military Defeat token on your left neighbor's board and your right neighbor's board
+Traders Guild,Purple,"1 Glass, 1 Papyrus, 1 Textile",Gain 1 Victory Point for each Yellow card on your left neighbor's board and your right neighbor's board
+Workers Guild,Purple,"1 Wood, 2 Ore, 1 Stone, 1 Clay",Gain 1 Victory Point for each Brown card on your left neighbor's board and your right neighbor's board
