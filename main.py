@@ -14,7 +14,7 @@ from net.frame import LOBBY_SENTINEL
 from display import ConsoleUI
 from game.ceremony import CeremonyCoordinator
 from game.game import GameEngine
-from game.game_state import CardDatabase, GameTimings, ProtocolViolation
+from game.game_state import CardDatabase, GameTimings, ProtocolViolation, TurnTimeout
 from game.errors import FaultManager
 from net.lobby import LobbyManager
 from net.node import DEFAULT_BROADCAST, LOBBY_PORT, PeerNode
@@ -102,7 +102,7 @@ async def run_peer(args: argparse.Namespace) -> None:
             lobby_dests.append((host_part.strip(), int(port_part.strip())))
 
     card_db = load_card_database()
-    timings = GameTimings()
+    timings = GameTimings(t_turn_timeout=args.turn_timeout)
 
     # Start PeerNode in Lobby Phase with reserved 0xFFFF sentinel until manifest is derived.
     node = PeerNode(
@@ -185,6 +185,7 @@ async def run_peer(args: argparse.Namespace) -> None:
             node=node,
             t_resource_timeout=timings.t_resource_timeout,
             on_peer_disconnected=lambda pid, _reason: engine.mark_gone(pid),
+            on_abort=engine.abort,
         )
         fault_mgr.set_seats(state.seats)
         fault_mgr.install()
@@ -214,6 +215,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--lobby-dests", default="", help="Optional comma-separated host:port list for local multi-port testing")
     parser.add_argument("--lobby-quiet", type=float, default=3.0, help="T_LOBBY_QUIET in seconds (default: 3.0)")
     parser.add_argument("--lobby-timeout", type=float, default=120.0, help="T_LOBBY_TIMEOUT in seconds (default: 120.0)")
+    parser.add_argument("--turn-timeout", type=float, default=8.0, help="T_TURN_TIMEOUT in seconds (default: 8.0)")
     parser.add_argument("--room-code", default="", help="Human-chosen room code hashed via SHA256(room_code)[0:16] for session_id")
     parser.add_argument("--name", default="", help="Display name in lobby")
     parser.add_argument("--lobby-peer-id", default="", help="32-char hex lobby peer ID")
@@ -378,8 +380,8 @@ def _parse_card_effect(name: str, effect_str: Any, cards_ref: Dict[str, Dict[str
         parsed["vp"] = lambda s, p: _count_neighbors_colors(s, p, {"BROWN"}, cards_ref)
         return parsed
 
-    # Shields: e.g., "1 Shield" or "2 Shields"
-    shield_match = re.search(r"(\d+)\s+shield", text, flags=re.IGNORECASE)
+    # Shields: e.g., "1 Military Shield" or "2 Military Shields"
+    shield_match = re.search(r"(\d+)\s+(?:military\s+)?shields?\b", text, flags=re.IGNORECASE)
     if shield_match:
         parsed["shields"] = int(shield_match.group(1))
 
@@ -489,7 +491,7 @@ def load_card_database(data_dir: str = "data") -> CardDatabase:
             stage_num = _clean_cell(row.get("Stage"))
             stage_effect = _clean_cell(row.get("Effect"))
             stage_vp_match = re.search(r"(\d+)\s+(?:victory\s+points?|vp)\b", stage_effect, flags=re.IGNORECASE)
-            stage_shield_match = re.search(r"(\d+)\s+shield", stage_effect, flags=re.IGNORECASE)
+            stage_shield_match = re.search(r"(\d+)\s+(?:military\s+)?shields?\b", stage_effect, flags=re.IGNORECASE)
             stage_coin_match = re.search(r"gain\s+(\d+)\s+coins?\b", stage_effect, flags=re.IGNORECASE)
             stage_choices: List[str] = []
             prod_match = re.search(r"produces?\s+(.+?)(?:\(|$)", stage_effect, flags=re.IGNORECASE)
@@ -518,11 +520,14 @@ if __name__ == "__main__":
         asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
     try:
         asyncio.run(run_peer(build_parser().parse_args()))
-    except (KeyboardInterrupt, ValueError, ProtocolViolation) as exc:
+    except (KeyboardInterrupt, ValueError, ProtocolViolation, TurnTimeout) as exc:
         if isinstance(exc, ValueError):
             print(f"Configuration error: {exc}", file=sys.stderr)
             sys.exit(2)
         if isinstance(exc, ProtocolViolation):
             print(f"\nProtocol violation ({exc.code}): {exc.detail}", file=sys.stderr)
+            sys.exit(1)
+        if isinstance(exc, TurnTimeout):
+            print(f"\nSession ended due to turn timeout: {exc}", file=sys.stderr)
             sys.exit(1)
         print("\nPeer stopped.")

@@ -6,6 +6,7 @@ from net.frame import ACTION_ANNOUNCE, CARD_COMMIT, CARD_REVEAL, ERROR, HAND_PAS
 from game.game_state import (
     ACTIONS,
     Barrier,
+    GameState,
     ProtocolViolation,
     TurnTimeout,
     decode_json,
@@ -28,6 +29,7 @@ class DraftEngine:
         self.hand_inbound: Dict[Tuple[int, int, int], List[str]] = {}
         self.hand_futures: Dict[Tuple[int, int], asyncio.Future] = {}
         self.commit_misses: Dict[int, int] = {}
+        self.discard_pile: List[str] = []
 
     async def run_age(self, age: int, chooser: Callable) -> None:
         if self.active:
@@ -78,6 +80,7 @@ class DraftEngine:
         if not await self._wait(commit_barrier, self.engine.timings.t_turn_timeout):
             for peer in sorted(commit_barrier.missing()):
                 self._commit_miss(peer, key, commit_barrier)
+        self._check_abort()
 
         reveal = {
             "age": age,
@@ -99,6 +102,7 @@ class DraftEngine:
         if not await self._wait(reveal_barrier, self.engine.timings.t_turn_timeout):
             for peer in sorted(reveal_barrier.missing()):
                 self._reveal_miss(peer, key, reveal_barrier)
+        self._check_abort()
 
         self.state.remove_card(card_id)
         if action == "BUILD":
@@ -130,12 +134,20 @@ class DraftEngine:
                     announce_payload,
                 )
                 self.engine.send_broadcast(ACTION_ANNOUNCE, announce_payload)
+                if self._is_halikarnassus_stage(self.state.my_peer_id, stage_index):
+                    tableau_set = set(self.state.tableau(self.state.my_peer_id))
+                    for idx, disc_card in enumerate(self.discard_pile):
+                        if disc_card not in tableau_set:
+                            self.discard_pile.pop(idx)
+                            self._announce_build(age, turn, disc_card, {"coins": 0, "resources_bought": []})
+                            break
 
         if action == "DISCARD":
             if not (self.local[key]["action"] == "DISCARD"):
                 pass
             else:
                 self._gain_coins(3)
+            self.discard_pile.append(card_id)
             discard_payload = {"action": "DISCARD", "age": age, "turn": turn}
             self.state.append_public(
                 "ACTION_ANNOUNCE",
@@ -147,9 +159,28 @@ class DraftEngine:
             self.engine.send_broadcast(ACTION_ANNOUNCE, discard_payload)
         elif action == "BUILD":
             self._announce_build(age, turn, card_id, cost_paid)
+
+        if turn == 6 and self.state.hand:
+            extra_card = self.state.hand[0]
+            if (
+                self._is_babylon_b_stage2(self.state.my_peer_id)
+                and extra_card not in self.state.tableau(self.state.my_peer_id)
+            ):
+                self.state.remove_card(extra_card)
+                self._announce_build(age, turn, extra_card, {"coins": 0, "resources_bought": []})
+            else:
+                self.discard_pile.append(extra_card)
+                self.state.hand = []
+
+        self._check_abort()
         if not await self._hand_pass(age, turn):
             raise TurnTimeout(f"HAND_PASS barrier failed at age {age} turn {turn}")
         self._cleanup_turn(key)
+
+    def _check_abort(self) -> None:
+        if self.engine.aborted or len(self.state.live_peers()) < 3:
+            reason = self.engine.abort_reason or "QUORUM_LOST"
+            raise ProtocolViolation("TIMEOUT", f"session aborted ({reason})")
 
     async def _choose(self, chooser: Callable, age: int, turn: int,
                       hand: Sequence[str]) -> Tuple[str, str]:
@@ -210,6 +241,25 @@ class DraftEngine:
                     peer,
                 )
                 return False
+            if self.cards.cards and card_id not in self.cards.cards:
+                self.engine.broadcast_error(
+                    "MALFORMED_MESSAGE",
+                    f"unknown card_id {card_id!r} in CARD_REVEAL from peer {peer}",
+                    peer,
+                )
+                return False
+            if self.cards.cards:
+                pre_events = [e for e in self.state.public_events if (e.age, e.turn) < key]
+                snap = self.state.clone_with_events(pre_events)
+                if not self.engine.trading.affordable(
+                    card_id, peer_id=peer, state=snap, age=key[0], turn=key[1]
+                ):
+                    self.engine.broadcast_error(
+                        "OUT_OF_PHASE",
+                        f"CARD_REVEAL BUILD {card_id!r} from peer {peer} is unaffordable or duplicate",
+                        peer,
+                    )
+                    return False
         return True
 
     def _gain_coins(self, amount: int) -> None:
@@ -277,23 +327,128 @@ class DraftEngine:
             self._gain_coins(coins_gained)
         return cost_paid
 
-    def _is_legal_zero_cost_build(self, peer_id: int, card_id: str) -> bool:
+    def _is_babylon_b_stage2(self, peer_id: int) -> bool:
+        board = self.state.wonders.get(peer_id, {})
+        return (
+            str(board.get("board", "")).lower() == "babylon"
+            and str(board.get("side", "A")).upper() == "B"
+            and 2 in self.state.wonder_stages(peer_id)
+        )
+
+    def _is_halikarnassus_stage(self, peer_id: int, stage_index: int) -> bool:
+        board = self.state.wonders.get(peer_id, {})
+        if str(board.get("board", "")).lower() != "halikarnassus":
+            return False
+        side = str(board.get("side", "A")).upper()
+        return (side == "A" and stage_index == 2) or (side == "B" and stage_index in (1, 2, 3))
+
+    def _is_normally_zero_cost(self, snap: GameState, peer_id: int, card_id: str) -> bool:
         if card_id not in self.cards.cards:
             return True
         cost = dict(self.cards.cost(card_id))
         coin_cost = int(cost.pop("COINS", 0))
-        prior = set(self.state.tableau(peer_id))
+        prior = set(snap.tableau(peer_id))
         prereqs = set(self.cards.chain_from(card_id))
         if prereqs and (prereqs & prior):
             return True
-        if coin_cost == 0 and not self.state.unmet_resources(peer_id, self.cards, cost):
+        if coin_cost == 0 and not snap.unmet_resources(peer_id, self.cards, cost):
+            return True
+        return False
+
+    def _is_special_wonder_free_build(self, events: Sequence[Any], peer_id: int,
+                                      age: int, turn: int) -> bool:
+        board = self.state.wonders.get(peer_id, {})
+        bname = str(board.get("board", "")).lower()
+        bside = str(board.get("side", "A")).upper()
+        if bname == "babylon" and bside == "B" and turn == 6:
+            has_stage2 = any(
+                e.source == peer_id
+                and e.payload.get("action") == "WONDER_STAGE"
+                and int(e.payload.get("stage_index", 0)) == 2
+                and (e.age, e.turn) <= (age, 6)
+                for e in events
+            )
+            turn6_announces = sum(
+                1 for e in events
+                if e.source == peer_id and e.age == age and e.turn == 6
+            )
+            if has_stage2 and turn6_announces == 1:
+                return True
+        if bname == "halikarnassus":
+            same_turn = [
+                e for e in events
+                if e.source == peer_id and e.age == age and e.turn == turn
+            ]
+            built_hali_stage = any(
+                e.payload.get("action") == "WONDER_STAGE"
+                and self._is_halikarnassus_stage(peer_id, int(e.payload.get("stage_index", 0)))
+                for e in same_turn
+            )
+            prior_builds = sum(1 for e in same_turn if e.payload.get("action") == "BUILD")
+            if built_hali_stage and prior_builds == 0:
+                return True
+        return False
+
+    def has_olympia_free_build(self, peer_id: int, age: int,
+                               turn: Optional[int] = None) -> bool:
+        board = self.state.wonders.get(peer_id, {})
+        if str(board.get("board", "")).lower() != "olympia" or str(board.get("side", "A")).upper() != "A":
+            return False
+        cutoff = (age, self.state.turn or 1) if turn is None else (age, turn)
+        events = self.state.public_events_sorted({"ACTION_ANNOUNCE"})
+        stage2_at = None
+        for ev in events:
+            if (
+                ev.source == peer_id
+                and ev.payload.get("action") == "WONDER_STAGE"
+                and int(ev.payload.get("stage_index", 0)) == 2
+            ):
+                stage2_at = (ev.age, ev.turn)
+                break
+        if stage2_at is None or stage2_at >= cutoff:
+            return False
+        snap_events: List[Any] = []
+        for ev in events:
+            if ev.source != peer_id or (ev.age, ev.turn) >= cutoff:
+                continue
+            if ev.age == age and ev.payload.get("action") == "BUILD":
+                cost_paid = ev.payload.get("cost_paid") or {}
+                zero_cost = int(cost_paid.get("coins", 0)) == 0 and not cost_paid.get("resources_bought")
+                if zero_cost:
+                    cid = str(ev.payload.get("card_id", ""))
+                    snap = self.state.clone_with_events(snap_events)
+                    if (
+                        not self._is_normally_zero_cost(snap, peer_id, cid)
+                        and not self._is_special_wonder_free_build(snap_events, peer_id, ev.age, ev.turn)
+                    ):
+                        return False
+            snap_events.append(ev)
+        return True
+
+    def _is_legal_zero_cost_build(self, peer_id: int, card_id: str,
+                                  age: Optional[int] = None,
+                                  turn: Optional[int] = None) -> bool:
+        if card_id not in self.cards.cards:
+            return True
+        eff_age = self.state.age if age is None else age
+        eff_turn = self.state.turn if turn is None else turn
+        pre_events = [
+            e for e in self.state.public_events_sorted({"ACTION_ANNOUNCE"})
+            if e.source == peer_id
+        ]
+        snap = self.state.clone_with_events(pre_events)
+        if self._is_normally_zero_cost(snap, peer_id, card_id):
+            return True
+        if self._is_special_wonder_free_build(pre_events, peer_id, eff_age, eff_turn):
+            return True
+        if self.has_olympia_free_build(peer_id, eff_age, turn=eff_turn):
             return True
         return False
 
     def _announce_build(self, age: int, turn: int, card_id: str,
                         cost_paid: Dict[str, Any]) -> None:
         zero_cost = int(cost_paid.get("coins", 0)) == 0 and not cost_paid.get("resources_bought")
-        if zero_cost and not self._is_legal_zero_cost_build(self.state.my_peer_id, card_id):
+        if zero_cost and not self._is_legal_zero_cost_build(self.state.my_peer_id, card_id, age=age, turn=turn):
             prereqs = set(self.cards.chain_from(card_id))
             self.engine.broadcast_error(
                 "OUT_OF_PHASE",
@@ -334,7 +489,12 @@ class DraftEngine:
         opposite = "right" if direction == "left" else "left"
         outbound = self.state.active_neighbor(self.state.my_peer_id, direction)
         inbound = self.state.active_neighbor(self.state.my_peer_id, opposite)
-        if outbound is None or inbound is None:
+        if (
+            outbound is None
+            or inbound is None
+            or outbound == self.state.my_peer_id
+            or outbound not in self.engine.node.channels
+        ):
             self.engine.note("no live neighbor available for HAND_PASS")
             return False
         cards = [] if turn == 6 else list(self.state.hand)
@@ -402,11 +562,22 @@ class DraftEngine:
         if action not in ACTIONS:
             self.engine.broadcast_error("MALFORMED_MESSAGE", "unknown ACTION_ANNOUNCE action", peer_id)
             return
+        msg_age = int(payload.get("age", self.state.age))
+        msg_turn = int(payload.get("turn", self.state.turn))
         if action == "BUILD":
             cost_paid = payload.get("cost_paid") or {}
             zero_cost = int(cost_paid.get("coins", 0)) == 0 and not cost_paid.get("resources_bought")
             card_id = str(payload.get("card_id", ""))
-            if zero_cost and not self._is_legal_zero_cost_build(peer_id, card_id):
+            if card_id in self.state.tableau(peer_id):
+                self.engine.broadcast_error(
+                    "OUT_OF_PHASE",
+                    f"duplicate BUILD {card_id} from peer {peer_id}",
+                    peer_id,
+                )
+                return
+            if zero_cost and not self._is_legal_zero_cost_build(
+                peer_id, card_id, age=msg_age, turn=msg_turn
+            ):
                 prereqs = set(self.cards.chain_from(card_id))
                 self.engine.broadcast_error(
                     "OUT_OF_PHASE",
@@ -417,8 +588,8 @@ class DraftEngine:
         self.state.append_public(
             "ACTION_ANNOUNCE",
             peer_id,
-            int(payload.get("age", self.state.age)),
-            int(payload.get("turn", self.state.turn)),
+            msg_age,
+            msg_turn,
             dict(payload),
         )
 

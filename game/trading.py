@@ -149,37 +149,50 @@ class ResourceTrader:
         self.offer_futures: Dict[Tuple[int, int, str], asyncio.Future] = {}
         self.sold: Dict[Tuple[int, int, int, str], int] = {}
 
-    def _seller_supply(self, seller: int, resource: str) -> int:
-        fixed = int(self.state.production(seller, self.cards, sellable_only=True).get(resource, 0))
+    def _seller_supply(self, seller: int, resource: str, state: Any = None,
+                       already_sold: Optional[int] = None) -> int:
+        st = self.state if state is None else state
+        fixed = int(st.production(seller, self.cards, sellable_only=True).get(resource, 0))
         choice_count = sum(
-            1 for opts in self.state.production_choices(seller, self.cards, sellable_only=True)
+            1 for opts in st.production_choices(seller, self.cards, sellable_only=True)
             if resource in opts
         )
-        return max(0, fixed + choice_count - self._sold_count(seller, resource))
+        sold = self._sold_count(seller, resource) if already_sold is None else already_sold
+        return max(0, fixed + choice_count - sold)
 
-    def needs(self, card_id: str, peer_id: Optional[int] = None) -> Tuple[Dict[str, int], int]:
-        peer = self.state.my_peer_id if peer_id is None else peer_id
+    def needs(self, card_id: str, peer_id: Optional[int] = None,
+              state: Any = None) -> Tuple[Dict[str, int], int]:
+        st = self.state if state is None else state
+        peer = st.my_peer_id if peer_id is None else peer_id
         chain_prereqs = set(self.cards.chain_from(card_id))
-        if chain_prereqs and (chain_prereqs & set(self.state.tableau(peer))):
+        if chain_prereqs and (chain_prereqs & set(st.tableau(peer))):
             return {}, 0
         cost = dict(self.cards.cost(card_id))
         coin_cost = int(cost.pop(COIN_KEY, 0))
-        needed = self.state.unmet_resources(peer, self.cards, cost)
+        needed = st.unmet_resources(peer, self.cards, cost)
         return needed, coin_cost
 
-    def affordable(self, card_id: str, peer_id: Optional[int] = None) -> bool:
-        peer = self.state.my_peer_id if peer_id is None else peer_id
-        needed, coin_cost = self.needs(card_id, peer)
-        coins = self.state.coins.get(peer, self.state.starting_coins)
+    def _normal_affordable(self, card_id: str, peer_id: Optional[int] = None,
+                           state: Any = None) -> bool:
+        st = self.state if state is None else state
+        peer = st.my_peer_id if peer_id is None else peer_id
+        if card_id in st.tableau(peer):
+            return False
+        needed, coin_cost = self.needs(card_id, peer, state=st)
+        if peer == st.my_peer_id and state is None:
+            coins = st.coins.get(peer, st.starting_coins)
+        else:
+            coins = self.engine.scoring.compute_coins(peer, state=st)
         if coins < coin_cost:
             return False
         total_trade_coins = 0
         for resource, qty in needed.items():
             offers = []
-            for seller in self._candidates(resource, peer):
-                avail = self._seller_supply(seller, resource)
+            for seller in self._candidates(resource, peer, state=st):
+                avail = self._seller_supply(seller, resource, state=st,
+                                            already_sold=0 if state is not None else None)
                 if avail > 0:
-                    price = self._price_for_buyer(peer, seller, resource)
+                    price = self._price_for_buyer(peer, seller, resource, state=st)
                     offers.append((price, avail))
             offers.sort()
             rem = qty
@@ -193,7 +206,26 @@ class ResourceTrader:
                 return False
         return coins >= coin_cost + total_trade_coins
 
+    def affordable(self, card_id: str, peer_id: Optional[int] = None,
+                   state: Any = None, age: Optional[int] = None,
+                   turn: Optional[int] = None) -> bool:
+        st = self.state if state is None else state
+        peer = st.my_peer_id if peer_id is None else peer_id
+        if card_id in st.tableau(peer):
+            return False
+        if self._normal_affordable(card_id, peer_id=peer, state=st):
+            return True
+        eff_age = st.age if age is None else age
+        return self.engine.draft.has_olympia_free_build(peer, eff_age, turn=turn)
+
     async def resolve_build(self, age: int, turn: int, card_id: str) -> Tuple[Dict[str, Any], bool]:
+        if card_id in self.state.tableau(self.state.my_peer_id):
+            return {}, False
+        if (
+            not self._normal_affordable(card_id, self.state.my_peer_id)
+            and self.engine.draft.has_olympia_free_build(self.state.my_peer_id, age, turn=turn)
+        ):
+            return {"coins": 0, "resources_bought": []}, True
         needed, coin_cost = self.needs(card_id)
         coins = self.state.coins.get(self.state.my_peer_id, self.state.starting_coins)
         if coins < coin_cost:
@@ -277,22 +309,24 @@ class ResourceTrader:
         )
         offer["qty_available"] = max(0, int(offer.get("qty_available", 0)) - qty)
 
-    def _price_for_buyer(self, buyer_id: int, seller_id: int, resource: str) -> int:
+    def _price_for_buyer(self, buyer_id: int, seller_id: int, resource: str,
+                         state: Any = None) -> int:
         if resource not in RESOURCES:
             return 2
-        left_nb = self.state.active_neighbor(buyer_id, "left")
+        st = self.state if state is None else state
+        left_nb = st.active_neighbor(buyer_id, "left")
         direction = "left" if seller_id == left_nb else "right"
-        tableau = self.state.tableau(buyer_id)
+        tableau = st.tableau(buyer_id)
         if resource in RAW_RESOURCES:
             if direction == "left" and "West Trading Post" in tableau:
                 return 1
             if direction == "right" and "East Trading Post" in tableau:
                 return 1
-            wonder = self.state.wonders.get(buyer_id, {})
+            wonder = st.wonders.get(buyer_id, {})
             if (
                 str(wonder.get("board", "")).lower() == "olympia"
                 and str(wonder.get("side", "A")).upper() == "B"
-                and 1 in self.state.wonder_stages(buyer_id)
+                and 1 in st.wonder_stages(buyer_id)
             ):
                 return 1
         if resource in MANUFACTURED_GOODS and "Marketplace" in tableau:
@@ -302,20 +336,22 @@ class ResourceTrader:
     def price_per_unit(self, buyer_id: int, resource: str) -> int:
         return self._price_for_buyer(buyer_id, self.state.my_peer_id, resource)
 
-    def _candidates(self, resource: str, peer_id: Optional[int] = None) -> List[int]:
-        buyer = self.state.my_peer_id if peer_id is None else peer_id
+    def _candidates(self, resource: str, peer_id: Optional[int] = None,
+                    state: Any = None) -> List[int]:
+        st = self.state if state is None else state
+        buyer = st.my_peer_id if peer_id is None else peer_id
         candidates: List[int] = []
-        for seller in self.state.neighbors(buyer):
+        for seller in st.neighbors(buyer):
             if seller is None:
                 continue
-            fixed = int(self.state.production(seller, self.cards, sellable_only=True).get(resource, 0))
+            fixed = int(st.production(seller, self.cards, sellable_only=True).get(resource, 0))
             choice_count = sum(
-                1 for opts in self.state.production_choices(seller, self.cards, sellable_only=True)
+                1 for opts in st.production_choices(seller, self.cards, sellable_only=True)
                 if resource in opts
             )
             if fixed + choice_count > 0:
                 candidates.append(seller)
-        return sorted(candidates, key=lambda p: self.state.seat_of(p))
+        return sorted(candidates, key=lambda p: st.seat_of(p))
 
     def _sold_count(self, seller: int, resource: str) -> int:
         key = (self.state.age, self.state.turn, seller, resource)

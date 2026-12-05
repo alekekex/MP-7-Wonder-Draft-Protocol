@@ -296,9 +296,9 @@ class GameState:
         step = -1 if direction == "left" else 1
         count = len(self.ring)
         start = self.seat_of(peer_id)
-        for offset in range(1, count + 1):
+        for offset in range(1, count):
             candidate = self.peer_at_seat(start + step * offset)
-            if self.is_live(candidate):
+            if candidate != peer_id and self.is_live(candidate):
                 return candidate
         return None
 
@@ -323,6 +323,24 @@ class GameState:
         wanted = set(kinds) if kinds is not None else None
         events = [e for e in self.public_events if wanted is None or e.kind in wanted]
         return sorted(events, key=lambda e: e.sort_key())
+
+    def clone_with_events(self, events: Iterable[PublicEvent]) -> "GameState":
+        snap = GameState(
+            my_peer_id=self.my_peer_id,
+            seat=self.seat,
+            peer_ids=self.peer_ids,
+            seats=self.seats,
+            ring=self.ring,
+            wonders=self.wonders,
+            coins=self.coins,
+            starting_coins=self.starting_coins,
+        )
+        snap.age = self.age
+        snap.turn = self.turn
+        snap.failed = set(self.failed)
+        snap.disconnected = set(self.disconnected)
+        snap.public_events = list(events)
+        return snap
 
     def tableau(self, peer_id: int) -> List[str]:
         events = [e for e in self.public_events_sorted({"ACTION_ANNOUNCE"})

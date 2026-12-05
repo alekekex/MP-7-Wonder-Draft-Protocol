@@ -256,9 +256,6 @@ def _validate_payload(mtype: int, obj: object) -> dict:
         commercial = _req_int(d, "commercial")
         guilds = _req_int(d, "guilds")
         total = _req_int(d, "total")
-        expected = military + treasury + wonder + civilian + scientific + commercial + guilds
-        if total != expected:
-            raise MalformedMessage(f"SCORE_REPORT total {total} != sum {expected}")
         return {
             "military": military,
             "treasury": treasury,

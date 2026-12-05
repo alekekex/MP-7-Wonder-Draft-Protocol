@@ -56,6 +56,7 @@ class ScoringEngine:
                 )
                 self.engine.trading.consensus.single_miss(peer, "AGE_END shield mismatch")
         self._record_military(age, received)
+        self.sync_coins()
         self.engine.on_age_finished(age)
 
     def on_age_end(self, peer_id: int, payload: Dict[str, Any]) -> None:
@@ -73,6 +74,7 @@ class ScoringEngine:
             barrier.add(peer_id)
 
     async def run_final_scoring(self) -> Dict[str, Any]:
+        self.sync_coins()
         report = self.compute_report(self.state.my_peer_id)
         self.reports[self.state.my_peer_id] = report
         barrier = Barrier(self.engine.node.loop, self.state.live_peers())
@@ -208,37 +210,90 @@ class ScoringEngine:
         report["total"] = sum(report.values())
         return report
 
-    def compute_coins(self, peer_id: int) -> int:
-        balances = {p: self.state.starting_coins for p in self.state.peer_ids}
-        for event in self.state.public_events_sorted():
-            payload = event.payload
-            if event.kind == "ACTION_ANNOUNCE":
+    def sync_coins(self) -> None:
+        for pid in self.state.peer_ids:
+            self.state.coins[pid] = self.compute_coins(pid)
+
+    def compute_coins(self, peer_id: int, state: Optional[Any] = None) -> int:
+        base = self.state if state is None else state
+        balances = {p: base.starting_coins for p in base.peer_ids}
+        snap = base.clone_with_events([])
+        turns: Dict[Tuple[int, int], List[Any]] = {}
+        for ev in base.public_events_sorted({"ACTION_ANNOUNCE"}):
+            turns.setdefault((ev.age, ev.turn), []).append(ev)
+
+        for age_turn in sorted(turns):
+            turn_events = turns[age_turn]
+            sold_this_turn: Dict[Tuple[int, str], int] = {}
+
+            for ev in turn_events:
+                payload = ev.payload
                 action = payload.get("action")
                 if action == "BUILD":
                     cost_paid = payload.get("cost_paid") or {}
-                    balances[event.source] = balances.get(event.source, 0) - int(cost_paid.get("coins", 0))
+                    balances[ev.source] = balances.get(ev.source, 0) - int(cost_paid.get("coins", 0))
                     for bought in cost_paid.get("resources_bought") or []:
                         seller_seat = bought.get("from_seat")
                         res = str(bought.get("resource", "")).upper()
                         qty = int(bought.get("qty", 0))
                         if isinstance(seller_seat, int) and qty > 0:
-                            seller = self.state.peer_at_seat(seller_seat)
-                            price = self.engine.trading._price_for_buyer(event.source, seller, res)
+                            seller = snap.peer_at_seat(seller_seat)
+                            price = self.engine.trading._price_for_buyer(ev.source, seller, res, state=snap)
                             balances[seller] = balances.get(seller, 0) + qty * price
-                    card_id = str(payload.get("card_id", ""))
-                    if card_id in self.cards.cards:
-                        balances[event.source] += self.cards.coin_effect(
-                            card_id, self.state, event.source)
+                            sold_this_turn[(seller, res)] = sold_this_turn.get((seller, res), 0) + qty
                 elif action == "DISCARD":
-                    balances[event.source] = balances.get(event.source, 0) + 3
+                    balances[ev.source] = balances.get(ev.source, 0) + 3
                 elif action == "WONDER_STAGE":
-                    board = self.state.wonders.get(event.source, {})
+                    board = snap.wonders.get(ev.source, {})
                     name = str(board.get("board", ""))
                     side = str(board.get("side", "A"))
                     stage = int(payload.get("stage_index", 0))
                     if name and stage:
-                        balances[event.source] += self.cards.wonder_stage_coins(name, side, stage)
-        return max(0, int(balances.get(peer_id, self.state.starting_coins)))
+                        stage_cost = dict(self.cards.wonder_stage_cost(name, side, stage))
+                        coin_cost = int(stage_cost.pop("COINS", 0))
+                        balances[ev.source] = balances.get(ev.source, 0) - coin_cost
+                        needed = snap.unmet_resources(ev.source, self.cards, stage_cost)
+                        for res in sorted(needed):
+                            rem = needed[res]
+                            offers = []
+                            for seller in self.engine.trading._candidates(res, ev.source, state=snap):
+                                avail = self.engine.trading._seller_supply(
+                                    seller,
+                                    res,
+                                    state=snap,
+                                    already_sold=sold_this_turn.get((seller, res), 0),
+                                )
+                                if avail > 0:
+                                    price = self.engine.trading._price_for_buyer(
+                                        ev.source, seller, res, state=snap
+                                    )
+                                    offers.append((price, snap.seat_of(seller), seller, avail))
+                            offers.sort()
+                            for price, _seat, seller, avail in offers:
+                                if rem <= 0:
+                                    break
+                                take = min(rem, avail)
+                                spend = take * price
+                                balances[ev.source] = balances.get(ev.source, 0) - spend
+                                balances[seller] = balances.get(seller, 0) + spend
+                                sold_this_turn[(seller, res)] = sold_this_turn.get((seller, res), 0) + take
+                                rem -= take
+                        balances[ev.source] = balances.get(ev.source, 0) + self.cards.wonder_stage_coins(
+                            name, side, stage
+                        )
+
+            snap.public_events.extend(turn_events)
+
+            for ev in turn_events:
+                payload = ev.payload
+                if payload.get("action") == "BUILD":
+                    card_id = str(payload.get("card_id", ""))
+                    if card_id in self.cards.cards:
+                        balances[ev.source] = balances.get(ev.source, 0) + self.cards.coin_effect(
+                            card_id, snap, ev.source
+                        )
+
+        return max(0, int(balances.get(peer_id, base.starting_coins)))
 
     def _science_score(self, tableau: List[str], peer_id: Optional[int] = None) -> int:
         counts: Counter = Counter()

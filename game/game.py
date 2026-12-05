@@ -32,11 +32,18 @@ class GameEngine:
         self.timings = timings or GameTimings()
         self.on_age_finished_callback = on_age_finished
         self.on_game_finished_callback = on_game_finished
+        self.aborted: bool = False
+        self.abort_reason: Optional[str] = None
         self.trading = ResourceTrader(self)
         self.draft = DraftEngine(self)
         self.scoring = ScoringEngine(self)
         node.on_message = self.handle_message
         node.on_channel_failed = self.on_channel_failed
+
+    def abort(self, reason: str = "QUORUM_LOST") -> None:
+        self.aborted = True
+        self.abort_reason = reason
+        self.note(f"session aborted: {reason}")
 
     def send(self, peer_id: int, mtype: int, payload: Any) -> None:
         self.node.send(peer_id, mtype, encode_json(payload))
@@ -82,9 +89,9 @@ class GameEngine:
             pass
 
     def on_channel_failed(self, peer_id: int) -> None:
-        self.state.mark_failed(peer_id)
-        self._notify_gone(peer_id)
-        self.trading.consensus.channel_failed(peer_id)
+        self.note(f"channel to peer {peer_id} failed permanently after RETRY_MAX; awaiting mesh consensus")
+        if self.trading.consensus.fault_manager is None:
+            self.trading.consensus.channel_failed(peer_id)
 
     def handle_message(self, peer_id: int, mtype: int, payload_bytes: bytes) -> None:
         try:

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Dict, List, Optional, Set, Tuple
 
 from net.frame import (
+    DISCONNECT,
     LOBBY_LEAVE,
     LOBBY_PRESENCE,
     LOBBY_START_ACK,
@@ -224,8 +225,8 @@ class LobbyManager:
 
             # Brief grace window so peers on the wire can process our final ACK.
             await asyncio.sleep(0.25)
-        except Exception:
-            # RFC 7.3: Broadcast LOBBY_LEAVE only when stopping seeking without forming a session.
+        except BaseException:
+            # RFC 7.3: Broadcast LOBBY_LEAVE when stopping seeking (including Ctrl+C / task cancel).
             try:
                 self.node.send_lobby(LOBBY_LEAVE, {"lobby_peer_id": self.lobby_peer_id})
             except Exception:
@@ -268,5 +269,11 @@ class LobbyManager:
 
         connected = await self.node.handshake()
         if len(connected) + 1 < self.min_players:
+            try:
+                self.node.broadcast(DISCONNECT, {"reason": "QUORUM_LOST"})
+            except Exception:
+                pass
             raise RuntimeError("fewer than min_players completed HELLO handshake")
-        return my_peer_id, peer_ids, addrs
+        surviving_peer_ids = sorted(set(connected) | {my_peer_id})
+        addrs = {pid: addr for pid, addr in addrs.items() if pid in surviving_peer_ids}
+        return my_peer_id, surviving_peer_ids, addrs
